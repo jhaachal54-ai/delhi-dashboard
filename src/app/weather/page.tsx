@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AirPanel } from "@/components/AirPanel";
+import { AirShopCard } from "@/components/AirShopCard";
+import { PushBell } from "@/components/PushBell";
 import { ForecastPanel } from "@/components/ForecastPanel";
 import { GoldenHour } from "@/components/GoldenHour";
 import { HourlyPanel } from "@/components/HourlyPanel";
@@ -25,6 +27,8 @@ export default function WeatherPage() {
         <div id="air" className="col-half" style={{ "--i": 1 } as React.CSSProperties}>
           <AirPanel />
         </div>
+        <PushBell />
+        <AirShopCard />
         <div id="hourly" className="col-full" style={{ "--i": 2 } as React.CSSProperties}>
           <HourlyPanel />
         </div>

@@ -46,7 +46,13 @@ export function FlightsPanel() {
       status={data?.status ?? null}
       updated={data ? new Date(data.fetchedAt) : null}
     >
-      {!data && <div className="spinner" />}
+      {!data && (
+        <div className="sk-rows" aria-hidden="true">
+          <div className="skeleton sk-line" />
+          <div className="skeleton sk-line" style={{ width: "82%" }} />
+          <div className="skeleton sk-line" style={{ width: "68%" }} />
+        </div>
+      )}
       {data?.note && <div className="note">{data.note}</div>}
       {d && (
         <div className="analytics-grid">

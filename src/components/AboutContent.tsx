@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useFeeds } from "@/lib/feeds";
 import { useLang, type TKey } from "@/lib/i18n";
+import { EmbedCard } from "./EmbedCard";
+import { SupportCard } from "./SupportCard";
 
 const LETTERS: { ch: string; w: TKey; b: TKey; href: string }[] = [
   { ch: "N", w: "about_l1_w", b: "about_l1_b", href: "/weather#regions" },
@@ -167,6 +169,9 @@ export function AboutContent() {
         <h3>{t("about_honest_h")}</h3>
         <p style={{ marginBottom: 0 }}>{t("about_honest_p")}</p>
       </section>
+
+      <EmbedCard />
+      <SupportCard />
 
       <section className="panel col-full about-end">
         <EyeLogo size={56} />

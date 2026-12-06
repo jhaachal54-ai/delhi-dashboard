@@ -179,18 +179,19 @@ export interface FlightsData {
   departures: FlightItem[];
 }
 
-// ─── Trains (New Delhi departures) ────────────────────────────────────────────
+// ─── Trains (New Delhi station board) ─────────────────────────────────────────
 export interface TrainItem {
   number: string; // "12951"
   name: string; // "Mumbai Rajdhani"
-  to: string; // destination
-  departs: string; // "16:25"
+  place: string; // destination (departures) or origin (arrivals), "" if unknown
+  time: string; // "16:25" — departure or arrival time as appropriate
   platform: string | null;
-  status: string; // "On time" / "Delayed 20m"
+  status: string; // "On time" / "Delayed 20m" / train type
 }
 export interface TrainsData {
   station: string; // "New Delhi (NDLS)"
-  trains: TrainItem[];
+  arrivals: TrainItem[];
+  departures: TrainItem[];
 }
 
 // ─── Currency (tourist rates) ─────────────────────────────────────────────────

@@ -256,7 +256,7 @@ export function MetroMap() {
                   onMouseLeave={() => setHover(null)}
                 >
                   <title>
-                    {s.name} — {s.lines.map((l) => LINE_BY_KEY.get(l)?.name ?? l).join(", ")}
+                    {`${s.name} — ${s.lines.map((l) => LINE_BY_KEY.get(l)?.name ?? l).join(", ")}`}
                   </title>
                 </circle>
                 {hovered && (
