@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AqiMap } from "@/components/AqiMap";
 import { RegionLeaderboard } from "@/components/RegionLeaderboard";
 import { MONTHS, TYPICAL_AQI, aqiBand, aqiColor } from "@/lib/aqi";
 import { REGION_SLUGS } from "@/lib/regions";
@@ -33,6 +34,10 @@ export default function AqiIndexPage() {
           ))}
         </div>
       </section>
+
+      <div className="col-full" style={{ "--i": 1 } as React.CSSProperties}>
+        <AqiMap />
+      </div>
 
       <div className="col-full" style={{ "--i": 1 } as React.CSSProperties}>
         <RegionLeaderboard />

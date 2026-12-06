@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import images from "@/data/placeImages.json";
+import { Comments } from "@/components/Comments";
+import { PlaceActions } from "@/components/PlaceActions";
 import { PlaceLive } from "@/components/PlaceLive";
 import { bookingSearch } from "@/lib/affiliates";
 import { haversineKm } from "@/lib/geo";
@@ -91,6 +93,7 @@ export default async function PlacePage({ params }: { params: Promise<{ slug: st
             </span>
           </b>
         </div>
+        <PlaceActions placeKey={p.key} placeName={p.name} />
         <PlaceLive planHref={planHref} />
       </section>
 
@@ -131,6 +134,8 @@ export default async function PlacePage({ params }: { params: Promise<{ slug: st
           </div>
         </section>
       )}
+
+      <Comments term={`place:${p.key}`} title={p.name} />
 
       <section className="panel col-full seo-block seo-foot-links" style={{ "--i": 3 } as React.CSSProperties}>
         <Link href="/places">← All places to visit in Delhi</Link>

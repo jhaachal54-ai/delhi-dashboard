@@ -1,0 +1,24 @@
+name: Telegram daily digest
+
+# Posts NETRA's morning summary to a Telegram channel. Free: runs on GitHub's
+# scheduled runners and needs no hosting. Until the two repository secrets
+# TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are added (Settings -> Secrets and
+# variables -> Actions), the job just logs "not configured" and succeeds.
+on:
+  schedule:
+    - cron: "0 2 * * *" # 07:30 IST
+  workflow_dispatch: {}
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/send-digest.mjs
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}

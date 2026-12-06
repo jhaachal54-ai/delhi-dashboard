@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { AirPanel } from "@/components/AirPanel";
 import { AirShopCard } from "@/components/AirShopCard";
+import { AqiMap } from "@/components/AqiMap";
+import { BestHour } from "@/components/BestHour";
 import { PushBell } from "@/components/PushBell";
 import { ForecastPanel } from "@/components/ForecastPanel";
 import { GoldenHour } from "@/components/GoldenHour";
@@ -27,6 +29,7 @@ export default function WeatherPage() {
         <div id="air" className="col-half" style={{ "--i": 1 } as React.CSSProperties}>
           <AirPanel />
         </div>
+        <BestHour />
         <PushBell />
         <AirShopCard />
         <div id="hourly" className="col-full" style={{ "--i": 2 } as React.CSSProperties}>
@@ -40,6 +43,9 @@ export default function WeatherPage() {
         </div>
         <div id="regions" className="col-full" style={{ "--i": 4 } as React.CSSProperties}>
           <RegionsPanel />
+        </div>
+        <div id="aqi-map" className="col-full" style={{ "--i": 5 } as React.CSSProperties}>
+          <AqiMap />
         </div>
         <div id="leaderboard" className="col-full" style={{ "--i": 5 } as React.CSSProperties}>
           <RegionLeaderboard />

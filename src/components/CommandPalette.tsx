@@ -18,6 +18,9 @@ const PAGES: Cmd[] = [
   { label: "Weather & Air", sub: "Page", href: "/weather", icon: "🌦️" },
   { label: "Events & Food", sub: "Page", href: "/events", icon: "🎫" },
   { label: "Transport", sub: "Page", href: "/transport", icon: "🚇" },
+  { label: "Delhi today", sub: "Page", href: "/today", icon: "📅" },
+  { label: "AQI by area · map", sub: "Page", href: "/aqi", icon: "🗺️" },
+  { label: "My Delhi passport", sub: "Page · stamps & badges", href: "/passport", icon: "🎟️" },
 ];
 
 export function CommandPalette() {

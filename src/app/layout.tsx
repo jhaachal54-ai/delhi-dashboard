@@ -52,7 +52,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <footer className="foot">
               <nav className="foot-explore" aria-label="Explore">
                 <a href="/today">Delhi today</a> · <a href="/metro">Metro stations</a> ·{" "}
-                <a href="/places">Places to visit</a> · <a href="/aqi">AQI by area</a>
+                <a href="/places">Places to visit</a> · <a href="/aqi">AQI by area</a> ·{" "}
+                <a href="/passport">My passport</a>
               </nav>
               Data: Delhi Open Transit Data · Google Events (RapidAPI) · Open-Meteo · DMRC
               network · curated Delhi guide. Photos via Wikimedia Commons. Refreshes

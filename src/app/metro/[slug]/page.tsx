@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NextTrains } from "@/components/NextTrains";
 import { bestTimeFor } from "@/lib/placeTime";
 import { stationInfo } from "@/lib/stationInfo";
+import { directionsFor } from "@/lib/timetable";
 import { ALL_STATION_SLUGS, STATION_BY_SLUG } from "@/lib/stationSlugs";
 
 export const dynamicParams = false;
@@ -53,6 +55,8 @@ export default async function StationPage({ params }: { params: Promise<{ slug: 
           {" · Delhi Metro (DMRC)"}
         </p>
       </div>
+
+      <NextTrains station={info.name} directions={directionsFor(info.name)} />
 
       <section className="panel col-half seo-block" style={{ "--i": 0 } as React.CSSProperties}>
         <h3>🚇 Lines &amp; timings</h3>

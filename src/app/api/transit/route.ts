@@ -25,12 +25,18 @@ export async function GET() {
   }
 
   if (!feed.ok) {
+    // A rejected/expired key or an OTD outage shouldn't leave an empty map:
+    // fall back to the clearly-labelled sample fleet and say why.
+    const reason = feed.error ?? "Failed to fetch transit feed.";
+    const keyProblem = /401|403/.test(reason);
     const envelope: ApiEnvelope<TransitData> = {
-      status: "error",
+      status: "sample",
       source: SOURCE,
       fetchedAt: new Date().toISOString(),
-      note: feed.error ?? "Failed to fetch transit feed.",
-      data: { buses: [], plotted: 0, stats: emptyStats() },
+      note: keyProblem
+        ? `Live feed refused the API key (${reason}) — showing sample buses. Request a fresh OTD_API_KEY at otd.delhi.gov.in.`
+        : `Live feed unavailable (${reason}) — showing sample buses until it recovers.`,
+      data: sampleTransit(),
     };
     return NextResponse.json(envelope, { status: 200 });
   }
@@ -71,17 +77,6 @@ export async function GET() {
   return NextResponse.json(envelope);
 }
 
-function emptyStats(): TransitData["stats"] {
-  return {
-    total: 0,
-    withRoute: 0,
-    routes: 0,
-    fresh: 0,
-    stale: 0,
-    suspectCoords: 0,
-    feedTimestamp: null,
-  };
-}
 
 // A few plausible buses scattered around Delhi so the UI has something to show
 // before a live key is configured. Clearly flagged as "sample" in the envelope.
