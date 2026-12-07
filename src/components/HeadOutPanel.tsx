@@ -1,15 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import images from "@/data/placeImages.json";
+import { aqiColor } from "@/lib/aqi";
 import { useFeeds } from "@/lib/feeds";
 import { haversineKm } from "@/lib/geo";
 import { useLang } from "@/lib/i18n";
+import { PLACES } from "@/lib/places";
 import { computeHeadOut } from "@/lib/score";
 import { useCountUp } from "@/lib/useCountUp";
 import { Confetti } from "./Confetti";
 import { ShareScore } from "./ShareScore";
 
 const R = 62;
+const IMAGES = images as Record<string, string>;
+
+// One featured place per day (IST), rotating through the ones with a photo.
+// Wikimedia serves standard thumbnail widths, so swap 330px for 960px.
+function todaysPick() {
+  const withImg = PLACES.filter((p) => IMAGES[p.key]);
+  const ist = new Date(Date.now() + 5.5 * 3600_000);
+  const day = Math.floor(ist.getTime() / 86_400_000);
+  const place = withImg[day % withImg.length];
+  return { place, img: IMAGES[place.key].replace("/330px-", "/960px-") };
+}
 const C = 2 * Math.PI * R;
 
 export function HeadOutPanel() {
@@ -73,11 +87,32 @@ export function HeadOutPanel() {
             ? "clear"
             : "cloud";
 
+  // Picked after mount so the server render and first client render match.
+  const [pick, setPick] = useState<ReturnType<typeof todaysPick> | null>(null);
+  useEffect(() => setPick(todaysPick()), []);
+  const wash = aqiColor(nearestRegion?.usAqi ?? aqi);
+
   return (
     <section
-      className={`hero hero-wx-${condition}`}
-      style={{ "--glow": s.color } as React.CSSProperties}
+      className={`hero hero-photo hero-wx-${condition}`}
+      style={
+        {
+          "--glow": s.color,
+          "--wash": wash,
+          "--hero-img": pick ? `url("${pick.img}")` : "none",
+        } as React.CSSProperties
+      }
     >
+      <span className="hero-aqi-band" aria-hidden="true" />
+      {pick && (
+        <button
+          className="hero-pick"
+          onClick={() => window.dispatchEvent(new CustomEvent("plan-place", { detail: pick.place.key }))}
+          title="Plan a visit"
+        >
+          {pick.place.emoji} <small>Today&apos;s pick:</small> {pick.place.name} →
+        </button>
+      )}
       <div className="hero-wx" aria-hidden="true">
         <span />
         <span />

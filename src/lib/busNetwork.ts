@@ -6,7 +6,8 @@ import paths from "@/data/busRoutePaths.json";
 import stops from "@/data/busStops.json";
 import { busFare } from "./busFares";
 import { haversineKm } from "./geo";
-import type { RouteMatch, RouteStop } from "./types";
+import { planMetroRoute, STATION_COORDS, totalJourneyMinutes } from "./metroRouting";
+import type { ComboTrip, RouteMatch, RouteStop } from "./types";
 
 const PATHS = paths as unknown as Record<string, [number, number][]>;
 const STOPS = stops as unknown as [string, number, number][];
@@ -114,4 +115,107 @@ export function routeIndex() {
     to: stopName(p[p.length - 1][0], p[p.length - 1][1]),
     stops: p.length,
   }));
+}
+
+// ─── Bus → metro combined trips ──────────────────────────────────────────────
+
+// A stop counts as "at" a metro station within this walk.
+const LINK_KM = 0.5;
+const WALK_MIN_PER_KM = 12.5; // ~4.8 km/h
+const BUS_KMH = 14; // typical Delhi bus speed incl. stops
+const BUS_WAIT_MIN = 10;
+const METRO_WAIT_MIN = 4;
+
+// Cheap planar distance — accurate to a few metres at Delhi's latitude.
+const KX = 111.32 * Math.cos((28.6 * Math.PI) / 180);
+function fastKm(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const dx = (lng2 - lng1) * KX;
+  const dy = (lat2 - lat1) * 110.57;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+// route -> stops on it that sit next to a metro station (built once, lazily).
+let STATION_LINKS: Map<string, { idx: number; station: string; km: number }[]> | null = null;
+function stationLinks() {
+  if (STATION_LINKS) return STATION_LINKS;
+  STATION_LINKS = new Map();
+  for (const [route, p] of Object.entries(PATHS)) {
+    const best = new Map<string, { idx: number; station: string; km: number }>();
+    p.forEach(([lat, lng], idx) => {
+      for (const s of STATION_COORDS) {
+        if (Math.abs(s.lat - lat) > 0.006) continue;
+        const km = fastKm(lat, lng, s.lat, s.lng);
+        if (km > LINK_KM) continue;
+        const cur = best.get(s.name);
+        if (!cur || km < cur.km) best.set(s.name, { idx, station: s.name, km });
+      }
+    });
+    if (best.size) STATION_LINKS.set(route, [...best.values()]);
+  }
+  return STATION_LINKS;
+}
+
+// Bus from near the start to a metro station, then metro to the destination
+// station. Ranked by estimated door-to-door minutes.
+export function busToMetroTrips(fromLat: number, fromLng: number, destStation: string): ComboTrip[] {
+  const links = stationLinks();
+  const metroMin = new Map<string, number | null>();
+  const metroTime = (st: string) => {
+    if (!metroMin.has(st)) {
+      const segs = st === destStation ? [] : planMetroRoute(st, destStation);
+      metroMin.set(st, segs ? totalJourneyMinutes(segs) : null);
+    }
+    return metroMin.get(st)!;
+  };
+
+  const best = new Map<string, ComboTrip & { score: number }>();
+  for (const [route, stationStops] of links) {
+    const p = PATHS[route];
+    const a = nearestOnPath(p, fromLat, fromLng);
+    if (a.km > WALK_KM) continue;
+    for (const l of stationStops) {
+      if (l.idx === a.idx) continue;
+      const mm = metroTime(l.station);
+      if (mm == null) continue;
+      const rideKm = pathKm(p, a.idx, l.idx);
+      if (rideKm < 1) continue; // not worth a bus
+      const minutes =
+        (a.km + l.km) * WALK_MIN_PER_KM +
+        BUS_WAIT_MIN +
+        (rideKm / BUS_KMH) * 60 +
+        (l.station === destStation ? 0 : METRO_WAIT_MIN + mm);
+      const trip = {
+        route,
+        board: { name: stopName(p[a.idx][0], p[a.idx][1]), walkKm: r2(a.km) },
+        alight: { name: stopName(p[l.idx][0], p[l.idx][1]), walkKm: r2(l.km) },
+        stops: Math.abs(l.idx - a.idx),
+        rideKm: Math.round(rideKm * 10) / 10,
+        fare: busFare(route),
+        station: l.station,
+        metroMinutes: l.station === destStation ? 0 : mm,
+        totalMinutes: Math.round(minutes),
+        score: minutes,
+      };
+      const key = `${route}`;
+      const cur = best.get(key);
+      if (!cur || trip.score < cur.score) best.set(key, trip);
+    }
+  }
+  // Several bus numbers often share the same stop pair: merge them into one
+  // option ("351 / 354 / EXPRESS-91") and keep the three best distinct ones.
+  const groups = new Map<string, ComboTrip & { score: number }>();
+  for (const t of [...best.values()].sort((x, y) => x.score - y.score)) {
+    const key = `${t.board.name}|${t.station}`;
+    const g = groups.get(key);
+    if (g) g.alsoRoutes!.push(t.route);
+    else groups.set(key, { ...t, alsoRoutes: [] });
+  }
+  return [...groups.values()].slice(0, 3).map(({ score: _s, ...t }) => t);
+}
+
+// Rough door-to-door minutes for a direct bus match (same assumptions).
+export function directMinutes(m: { board: { walkKm: number }; alight: { walkKm: number }; rideKm: number }) {
+  return Math.round(
+    (m.board.walkKm + m.alight.walkKm) * WALK_MIN_PER_KM + BUS_WAIT_MIN + (m.rideKm / BUS_KMH) * 60
+  );
 }

@@ -19,6 +19,7 @@ export function Panel({
   source,
   status,
   updated,
+  featured = false,
   children,
 }: {
   title: string;
@@ -26,10 +27,12 @@ export function Panel({
   source?: string;
   status?: DataStatus | null;
   updated?: Date | null;
+  /** Solid, high-emphasis card for a page's main feature. */
+  featured?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <section className="panel">
+    <section className={featured ? "panel featured" : "panel"}>
       <div className="panel-head">
         <div>
           <div className="panel-title">

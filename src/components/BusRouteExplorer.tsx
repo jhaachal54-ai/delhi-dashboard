@@ -4,10 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import boundary from "@/data/delhiBoundary.json";
 import { CITY } from "@/lib/config";
 import { haversineKm } from "@/lib/geo";
+import { fmtFare, freqLabel } from "@/lib/busFrequency";
 import { METRO_LINES } from "@/lib/metro";
 import { LINE_PATTERNS, nearestStation, STATION_COORDS } from "@/lib/metroRouting";
-import type { NearRoute, RouteStop } from "@/lib/types";
+import { useMyDelhi } from "@/lib/myDelhi";
+import type { BusFrequency, NearRoute, RouteStop } from "@/lib/types";
 import { AnimatedNumber } from "./AnimatedNumber";
+import { CityBase } from "./CityBase";
 import { Panel } from "./Panel";
 
 const W = 700;
@@ -47,6 +50,7 @@ interface RouteDetail {
   route: string;
   stops: RouteStop[] | null;
   fare: [number, number] | null;
+  freq?: BusFrequency | null;
 }
 
 function fmtKm(km: number): string {
@@ -54,6 +58,7 @@ function fmtKm(km: number): string {
 }
 
 export function BusRouteExplorer() {
+  const { state: md, ready: mdReady, toggleBus } = useMyDelhi();
   const [index, setIndex] = useState<IndexEntry[] | null>(null);
   const [stopCount, setStopCount] = useState<number | null>(null);
   const [indexError, setIndexError] = useState(false);
@@ -74,6 +79,15 @@ export function BusRouteExplorer() {
   }, []);
 
   const byRoute = useMemo(() => new Map((index ?? []).map((r) => [r.route, r])), [index]);
+
+  // Deep link: /transport?bus=534 opens that route.
+  useEffect(() => {
+    const b = new URLSearchParams(window.location.search).get("bus");
+    if (b) {
+      setSel(b);
+      setQuery(b);
+    }
+  }, []);
 
   // Typing an exact bus number selects it.
   useEffect(() => {
@@ -204,6 +218,7 @@ export function BusRouteExplorer() {
             strokeWidth={1.5}
             strokeLinejoin="round"
           />
+          <CityBase project={project} labels={!sel} />
           {metroPaths.map((p) => (
             <path
               key={p.key}
@@ -226,7 +241,14 @@ export function BusRouteExplorer() {
                 <path d={d} fill="none" style={{ stroke: "var(--mk-halo)" }} strokeWidth={4} opacity={0.3} strokeLinecap="round" strokeLinejoin="round" />
                 <path d={d} fill="none" style={{ stroke: "var(--mk-route)" }} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="route-path-line" />
                 {pts.map((p, i) => (
-                  <circle key={i} cx={p.x} cy={p.y} r={2} style={{ fill: "var(--mk-route)" }} opacity={0.9}>
+                  <circle
+                    key={i}
+                    cx={p.x}
+                    cy={p.y}
+                    r={2.4}
+                    className="route-stop-dot"
+                    style={{ fill: "var(--mk-route)", "--d": i } as React.CSSProperties}
+                  >
                     <title>{stops[i].name}</title>
                   </circle>
                 ))}
@@ -263,6 +285,15 @@ export function BusRouteExplorer() {
             <span className="bus-info-title">
               {byRoute.get(sel) ? `${byRoute.get(sel)!.from} → ${byRoute.get(sel)!.to}` : "Route details"}
             </span>
+            {mdReady && (
+              <button
+                className={`star-btn ${md.buses.includes(sel) ? "on" : ""}`}
+                onClick={() => toggleBus(sel)}
+                title="Keep this bus in My Delhi on the home page"
+              >
+                {md.buses.includes(sel) ? "★ Saved" : "☆ Save"}
+              </button>
+            )}
             <button className="bus-info-close" onClick={clear}>
               ✕ clear
             </button>
@@ -275,11 +306,25 @@ export function BusRouteExplorer() {
               <b>{routeKm != null ? `~${routeKm.toFixed(1)} km` : "—"}</b> end to end
             </div>
             <div>
-              <b>{detail?.fare ? `₹${detail.fare[0]}–${detail.fare[1]}` : "n/a"}</b> fare (distance slab)
+              <b>{detail?.fare ? fmtFare(detail.fare) : "n/a"}</b> fare (distance slab)
             </div>
             <div>
-              <b>~05:30–23:00</b> typical DTC hours
+              <b>
+                {detail?.freq?.first && detail.freq.last
+                  ? `${detail.freq.first}–${detail.freq.last}`
+                  : "~05:30–23:00"}
+              </b>{" "}
+              {detail?.freq?.first ? "first–last bus" : "typical DTC hours"}
             </div>
+            {freqLabel(detail?.freq ?? null) && (
+              <div>
+                <b>{detail?.freq?.peak ? `~${detail.freq.peak} min` : "—"}</b> between buses at peak
+              </div>
+            )}
+          </div>
+          <div className="hint" style={{ marginTop: 8 }}>
+            <span className="trip-tag pink">Free for women</span>
+            Women and transgender passengers ride free within Delhi (pink ticket / Pink Saheli card).
           </div>
           {stops && (
             <details style={{ marginTop: 10 }}>
@@ -317,7 +362,7 @@ export function BusRouteExplorer() {
                   </button>
                   <span className="bus-meta">
                     {r.stop} · {fmtKm(r.walkKm)} away
-                    {r.fare ? ` · ₹${r.fare[0]}–${r.fare[1]}` : ""}
+                    {r.fare ? ` · ${fmtFare(r.fare)}` : ""}
                   </span>
                 </div>
               ))}

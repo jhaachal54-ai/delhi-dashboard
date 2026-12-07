@@ -63,6 +63,25 @@ export interface RouteMatch {
   stops: number; // stops ridden between board and alight
   rideKm: number; // distance along the route between them
   fare: [number, number] | null; // [min, max] INR from static GTFS fares
+  minutes?: number; // rough door-to-door estimate
+  freq?: BusFrequency | null; // scheduled headways, when the GTFS extract has them
+}
+
+export interface BusFrequency {
+  peak: number | null; // typical minutes between buses, 8–11am / 5–8pm
+  offPeak: number | null; // typical minutes between buses otherwise
+  first: string | null; // "05:40"
+  last: string | null; // "22:50"
+  operator: "DTC" | "Cluster" | null;
+  ac: boolean | null;
+}
+
+// A bus to a metro station, then the metro on to the destination.
+export interface ComboTrip extends RouteMatch {
+  station: string; // metro station next to the alighting stop
+  metroMinutes: number; // metro ride from there (0 if it's the destination station)
+  totalMinutes: number;
+  alsoRoutes?: string[]; // other bus numbers between the same two stops
 }
 
 export interface NearRoute {
@@ -77,6 +96,8 @@ export interface BusConnectData {
   placeName: string;
   walkKm: number; // max walk to a stop at either end
   direct: RouteMatch[]; // one bus from the hub to the place
+  combo: ComboTrip[]; // bus to a metro station, then metro to the place's station
+  destStation: string;
   nearPlace: NearRoute[]; // fallback: routes stopping near the destination
 }
 

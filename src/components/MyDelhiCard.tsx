@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { HUB_BY_KEY } from "@/lib/busHubs";
+import { useFeeds } from "@/lib/feeds";
 import { STATION_NAMES } from "@/lib/metroRouting";
 import { useMyDelhi } from "@/lib/myDelhi";
 import { BADGES, badgeProgress } from "@/lib/passport";
@@ -11,7 +13,8 @@ import { NextTrains, type TrainDirection } from "./NextTrains";
 // Personal corner on the home page: home station countdown, saved places and
 // passport progress — all from this device's localStorage.
 export function MyDelhiCard() {
-  const { state, ready, setHomeStation, toggleSaved } = useMyDelhi();
+  const { state, ready, setHomeStation, toggleSaved, toggleTrip, toggleBus } = useMyDelhi();
+  const { air, weather } = useFeeds();
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
   const [trains, setTrains] = useState<TrainDirection[] | null>(null);
@@ -44,6 +47,19 @@ export function MyDelhiCard() {
     const p = badgeProgress(b, state.visited);
     return p.have >= p.need;
   }).length;
+
+  // Heads-up for saved trips when today's conditions would change the plan.
+  const aqi = air.data?.data.usAqi ?? null;
+  const wx = weather.data?.data;
+  const raining = (wx?.precipitation ?? 0) > 0 || (wx?.code != null && wx.code >= 51);
+  const alert =
+    aqi != null && aqi > 200
+      ? `😷 AQI ${aqi} right now — take the metro over buses and wear an N95.`
+      : raining
+        ? "🌧️ It's raining — allow extra time; roads and bus stops get slow."
+        : aqi != null && aqi > 150
+          ? `😷 AQI ${aqi} — keep walking short and carry a mask.`
+          : null;
 
   return (
     <section className="panel seo-block my-delhi">
@@ -120,6 +136,47 @@ export function MyDelhiCard() {
             </div>
           ))}
         </div>
+      )}
+
+      {(state.trips.length > 0 || state.buses.length > 0) && (
+        <>
+          <h4 className="seo-sub-h">★ Saved trips &amp; buses</h4>
+          {alert && <div className="fav-alert">{alert}</div>}
+          <div className="md-saved">
+            {state.trips.map((tr) => {
+              const p = PLACE_BY_KEY.get(tr.place);
+              if (!p) return null;
+              const from = tr.station || HUB_BY_KEY.get(tr.hub)?.name || "";
+              const qs = new URLSearchParams({ place: tr.place, ...(tr.station ? { station: tr.station } : {}), ...(tr.hub ? { hub: tr.hub } : {}) });
+              return (
+                <div className="md-place" key={`${tr.place}|${tr.station}|${tr.hub}`}>
+                  <Link href={`/home?${qs.toString()}`}>
+                    {p.emoji} {from ? `${from} → ` : ""}{p.name}
+                  </Link>
+                  <Link href={`/home?${qs.toString()}`} className="md-plan">
+                    Go →
+                  </Link>
+                  <button className="md-x" onClick={() => toggleTrip(tr)} aria-label={`Remove trip to ${p.name}`}>
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+            {state.buses.map((b) => (
+              <div className="md-place" key={`bus-${b}`}>
+                <Link href={`/transport?bus=${encodeURIComponent(b)}`}>
+                  <span className="bus-no" style={{ padding: "1px 7px" }}>{b}</span> bus route
+                </Link>
+                <Link href={`/transport?bus=${encodeURIComponent(b)}`} className="md-plan">
+                  Map →
+                </Link>
+                <button className="md-x" onClick={() => toggleBus(b)} aria-label={`Remove bus ${b}`}>
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       <Link href="/passport" className="md-passport">

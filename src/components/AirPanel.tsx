@@ -104,7 +104,7 @@ export function AirPanel() {
   const color = aqiColor(d?.usAqi ?? null);
 
   return (
-    <Panel
+    <Panel featured
       title="Air Quality"
       icon="🌫️"
       source={env?.source ?? "Open-Meteo Air Quality"}

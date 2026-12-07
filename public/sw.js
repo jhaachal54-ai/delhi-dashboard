@@ -1,9 +1,30 @@
-// Offline fallback: always try the network first (so live data and dev HMR are
-// never staled), cache successful same-origin GETs, and serve the cached copy
-// only when the network is unreachable (e.g. in a metro tunnel).
-const CACHE = "delhi-dash-v1";
+// Offline support. Pages and API data: network first (live data and dev HMR are
+// never staled), cached on success, served from cache when the network is
+// unreachable (e.g. in a metro tunnel). Hashed build assets under /_next/static
+// never change, so they're served cache-first. The planner's core pages and
+// the bus route index are precached on install so they work offline even
+// before they've been visited.
+const CACHE = "netra-v2";
+const PRECACHE = [
+  "/",
+  "/home",
+  "/transport",
+  "/plans",
+  "/api/bus-route",
+  "/api/bus-route?summary=1",
+  "/manifest.json",
+  "/icon.svg",
+];
 
-self.addEventListener("install", (e) => self.skipWaiting());
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      // one failing URL must not abort the whole install
+      .then((c) => Promise.all(PRECACHE.map((u) => c.add(u).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
+});
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches
@@ -18,6 +39,26 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // never touch external hosts
+  if (url.pathname.startsWith("/_next/webpack-hmr")) return;
+
+  // Dev builds reuse chunk URLs, so only trust cache-first in production.
+  const dev = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
+  if (!dev && url.pathname.startsWith("/_next/static/")) {
+    e.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const clone = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, clone));
+            }
+            return res;
+          })
+      )
+    );
+    return;
+  }
 
   e.respondWith(
     fetch(req)
@@ -29,9 +70,17 @@ self.addEventListener("fetch", (e) => {
         return res;
       })
       .catch(async () => {
-        const cached = await caches.match(req);
+        const cached = await caches.match(req, { ignoreVary: true });
         if (cached) return cached;
-        throw new Error("offline and not cached");
+        // An unvisited page while offline: fall back to the cached planner.
+        if (req.mode === "navigate") {
+          const home = await caches.match("/home");
+          if (home) return home;
+        }
+        return new Response(JSON.stringify({ error: "offline" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
       })
   );
 });

@@ -3683,3 +3683,687 @@ div.seo-place-photo, div.place-photo-ph.seo-place-photo {
 
 .hero-share { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .comments .giscus { min-height: 120px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DELHI SKIN — replaces the monochrome neumorphic look.
+   Sandstone paper by day, deep navy by night; saffron + Red-Fort sandstone as
+   the only accents, used sparingly for what matters. Crisp bordered cards, a
+   bold display face, and solid "featured" cards for each page's main tool.
+   Selectors are prefixed with $S = :is(:root[data-theme], :root:not([data-theme]))
+   so they out-rank the theme-scoped neumorphic overrides above.
+   ══════════════════════════════════════════════════════════════════════════ */
+:root,
+:root[data-theme="dark"] {
+  --bg: #0d1220;
+  --surface: #151c2d;
+  --surface-2: #1b2337;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #f5f2eb;
+  --text-dim: #c5c9d4;
+  --text-faint: #959cad;
+  --accent: #ff9a3c;
+  --accent-2: #4fd1b5;
+  --accent-ink: #1b1104;
+  --sandstone: #e4674a;
+  --navy: #14213d;
+  --good: #4ade80;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px rgba(0, 0, 0, 0.35);
+  --card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 16px 36px rgba(0, 0, 0, 0.45);
+  --radius: 18px;
+  --mk-route: #ff9a3c;
+  --mk-halo: #ffd6ad;
+  --mk-pin: #4fd1b5;
+  --mk-river: #3d7fd9;
+  --mk-area: rgba(245, 242, 235, 0.42);
+  --map-bg: linear-gradient(180deg, #121a2c, #0d1322);
+  --mk-boundary: rgba(255, 154, 60, 0.35);
+  --mk-boundary-fill: rgba(255, 154, 60, 0.035);
+}
+:root[data-theme="light"] {
+  --bg: #f5efe4;
+  --surface: #fffdf8;
+  --surface-2: #f8f1e6;
+  --line: #e7dccb;
+  --line-strong: #d4c4ab;
+  --text: #161b2e;
+  --text-dim: #3e4457;
+  --text-faint: #5f6578;
+  --accent: #c2410c;
+  --accent-2: #0f766e;
+  --accent-ink: #ffffff;
+  --sandstone: #b4402a;
+  --good: #15803d;
+  --warn: #a16207;
+  --bad: #be123c;
+  --card-shadow: 0 1px 2px rgba(70, 45, 10, 0.06), 0 8px 22px rgba(70, 45, 10, 0.07);
+  --card-shadow-hover: 0 2px 4px rgba(70, 45, 10, 0.08), 0 14px 30px rgba(70, 45, 10, 0.11);
+  --mk-route: #c2410c;
+  --mk-halo: #7c2d12;
+  --mk-pin: #0f766e;
+  --mk-river: #2f6fc4;
+  --mk-area: rgba(22, 27, 46, 0.5);
+  --map-bg: linear-gradient(180deg, #fbf6ee, #f1e8da);
+  --mk-boundary: rgba(180, 64, 42, 0.45);
+  --mk-boundary-fill: rgba(194, 65, 12, 0.04);
+}
+
+/* page: warm base + faint jaali (lattice) texture + a saffron dawn glow */
+:is(:root[data-theme], :root:not([data-theme])) body {
+  font-family: var(--font-body), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  background-color: var(--bg);
+  background-image: radial-gradient(70% 50% at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--accent) 12%, transparent) 1px, transparent 0);
+  background-size: 100% 100%, 24px 24px;
+  background-attachment: fixed;
+}
+
+/* display face for headings & big numbers */
+:is(:root[data-theme], :root:not([data-theme])) :is(
+    .brand h1, .panel-title, .hero-verdict, .hero-score, .stat .v, .page-head h2,
+    .clock .time, .seo-h1, .about-hero h1, .result-title, .bus-info-title, h1, h2, h3
+  ) {
+  font-family: var(--font-display), var(--font-body), ui-sans-serif, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* brand + clock: saffron → sandstone */
+:is(:root[data-theme], :root:not([data-theme])) .brand h1,
+:is(:root[data-theme], :root:not([data-theme])) .clock .time {
+  background: linear-gradient(90deg, var(--accent), var(--sandstone));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:is(:root[data-theme], :root:not([data-theme])) .brand h1 {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* ─── Cards: crisp, bordered, lightly lifted ─────────────────────────────── */
+:is(:root[data-theme], :root:not([data-theme])) .panel,
+:is(:root[data-theme], :root:not([data-theme])) .hero {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--radius);
+}
+:is(:root[data-theme], :root:not([data-theme])) .panel:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: var(--card-shadow-hover);
+}
+:is(:root[data-theme], :root:not([data-theme])) .panel-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+:is(:root[data-theme], :root:not([data-theme])) .panel-title .ic {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: none;
+}
+:is(:root[data-theme], :root:not([data-theme])) .panel-src {
+  color: var(--text-faint);
+}
+
+/* inner tiles */
+:is(:root[data-theme], :root:not([data-theme])) :is(
+    .stat, .pollutants .p, .wx-grid .w, .event, .result-block, .metro-row, .metro-block,
+    .rest-row, .rest-group, .hour-tile, .region-tile, .fc-day, .flight-row, .train-row,
+    .news-row, .mini-event, .letter-card, .feature-card, .about-stat, .place-card, .bus-info
+  ) {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+:is(:root[data-theme], :root:not([data-theme])) .stat .v {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* wells */
+:is(:root[data-theme], :root:not([data-theme])) :is(
+    .rank-bar-wrap, .fc-bar-wrap, .trend-bar, .skeleton, .hourly-strip
+  ) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: none;
+  border: none;
+}
+:is(:root[data-theme], :root:not([data-theme])) :is(.map, .metro-map) {
+  background: var(--map-bg);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+:is(:root[data-theme], :root:not([data-theme])) .note {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  box-shadow: none;
+  color: var(--text-dim);
+}
+
+/* ─── Controls ───────────────────────────────────────────────────────────── */
+:is(:root[data-theme], :root:not([data-theme])) :is(
+    .near-btn, .theme-btn, .swap-btn, .recent-chip, .chip, .gchip, .navlink,
+    .bottom-nav-link, .ics-btn, .about-cta, .metro-expand
+  ) {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+  color: var(--text);
+}
+:is(:root[data-theme], :root:not([data-theme])) :is(
+    .near-btn, .theme-btn, .swap-btn, .recent-chip, .navlink, .about-cta, .ics-btn, .gchip
+  ):hover {
+  border-color: var(--accent);
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+:is(:root[data-theme], :root:not([data-theme])) .navlink.active,
+:is(:root[data-theme], :root:not([data-theme])) .gchip.on,
+:is(:root[data-theme], :root:not([data-theme])) .swap-btn.on,
+:is(:root[data-theme], :root:not([data-theme])) .recent-chip.usual {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+:is(:root[data-theme], :root:not([data-theme])) .about-cta {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+:is(:root[data-theme], :root:not([data-theme])) .chip.good {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 40%, transparent);
+  background: color-mix(in srgb, var(--good) 10%, transparent);
+}
+:is(:root[data-theme], :root:not([data-theme])) .chip.warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+:is(:root[data-theme], :root:not([data-theme])) .chip.bad {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+:is(:root[data-theme], :root:not([data-theme])) :is(.field input, .field select, .md-input) {
+  background-color: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+  color: var(--text);
+}
+:is(:root[data-theme], :root:not([data-theme])) :is(.field input, .field select, .md-input):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: none;
+}
+:is(:root[data-theme], :root:not([data-theme])) .field select option {
+  background: var(--surface);
+  color: var(--text);
+}
+:is(:root[data-theme], :root:not([data-theme])) .field span {
+  color: var(--text-faint);
+  font-size: 12.5px;
+}
+
+/* bus numbers styled like the amber LED destination board on a DTC bus */
+:is(:root[data-theme], :root:not([data-theme])) .bus-no {
+  background: #10131a;
+  color: #ffb020;
+  border: 1px solid #2a2f3a;
+  box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.08), 0 0 10px rgba(255, 176, 32, 0.12);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 6px rgba(255, 176, 32, 0.55);
+}
+
+/* bottom nav */
+:is(:root[data-theme], :root:not([data-theme])) .bottom-nav {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+/* ─── Featured cards: a page's main tool, on solid navy ──────────────────── */
+:is(:root[data-theme], :root:not([data-theme])) .panel.featured {
+  --bg: #14213d;
+  --surface: #1a2a4d;
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --text: #f7f3ea;
+  --text-dim: #ccd3e3;
+  --text-faint: #a4adc4;
+  --accent: #ff9a3c;
+  --accent-ink: #1b1104;
+  --good: #4ade80;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  color: var(--text);
+  background: radial-gradient(90% 120% at 100% 0%, rgba(255, 154, 60, 0.16), transparent 55%),
+    linear-gradient(160deg, #1a2a4f 0%, #14213d 55%, #101a31 100%);
+  border: 1px solid #22345e;
+  border-top: 3px solid var(--accent);
+  box-shadow: 0 18px 40px rgba(16, 26, 49, 0.35);
+}
+:is(:root[data-theme], :root:not([data-theme])) .panel.featured .field select option {
+  background: #ffffff;
+  color: #161b2e;
+}
+:is(:root[data-theme], :root:not([data-theme])) .panel.featured .panel-title {
+  font-size: 23px;
+}
+
+/* ─── Home hero: big score over today's place, washed in the AQI colour ──── */
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo {
+  --text: #f7f3ea;
+  --text-dim: #d5dae6;
+  --text-faint: #b0b8cb;
+  color: var(--text);
+  min-height: 300px;
+  padding: 32px 34px;
+  border: none;
+  background: linear-gradient(100deg, rgba(9, 13, 25, 0.94) 0%, rgba(9, 13, 25, 0.8) 42%,
+      color-mix(in srgb, var(--wash, #4ade80) 38%, rgba(9, 13, 25, 0.35)) 100%),
+    var(--hero-img, none) center / cover no-repeat, #101727;
+  box-shadow: 0 22px 50px rgba(9, 13, 25, 0.35);
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .hero-ring {
+  width: 184px;
+  height: 184px;
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .hero-score {
+  font-size: 68px;
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .hero-ring .arc-bg {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .hero-verdict {
+  font-size: 40px;
+  -webkit-text-fill-color: var(--vc, #fff);
+  background: none;
+  animation: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .chip {
+  background: rgba(9, 13, 25, 0.55);
+  backdrop-filter: blur(6px);
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .near-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.hero-aqi-band {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 5px;
+  background: var(--wash, #4ade80);
+  z-index: 3;
+}
+.hero-pick {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(9, 13, 25, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s, transform 0.2s;
+}
+.hero-pick:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: translateY(-1px);
+}
+.hero-pick small {
+  opacity: 0.75;
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  :is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo {
+    padding: 24px 20px 64px;
+  }
+  :is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .hero-verdict {
+    font-size: 30px;
+  }
+  :is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .hero-ring {
+    width: 150px;
+    height: 150px;
+  }
+}
+
+/* ─── City map backdrop ──────────────────────────────────────────────────── */
+.yamuna {
+  stroke: var(--mk-river);
+  stroke-width: 2.6;
+  opacity: 0.6;
+}
+.yamuna-glow {
+  stroke: var(--mk-river);
+  stroke-width: 9;
+  opacity: 0.1;
+}
+.city-label {
+  fill: var(--mk-area);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.river-label {
+  fill: var(--mk-river);
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 600;
+  pointer-events: none;
+}
+:is(:root[data-theme], :root:not([data-theme])) .map-pin-label {
+  fill: var(--mk-label);
+  stroke: var(--mk-label-stroke);
+  stroke-width: 3px;
+  font-size: 12px;
+}
+.route-stop-dot {
+  animation: stopPop 0.35s ease both;
+  animation-delay: calc(var(--d, 0) * 18ms + 0.4s);
+}
+@keyframes stopPop {
+  from { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0); }
+  to { opacity: 0.9; transform-box: fill-box; transform-origin: center; transform: scale(1); }
+}
+
+/* ─── Planner results flow in one after another ──────────────────────────── */
+#planner .result-block {
+  animation: fx-slide-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+#planner .result-block:nth-of-type(1) { animation-delay: 0.05s; }
+#planner .result-block:nth-of-type(2) { animation-delay: 0.12s; }
+#planner .result-block:nth-of-type(3) { animation-delay: 0.19s; }
+#planner .result-block:nth-of-type(4) { animation-delay: 0.26s; }
+#planner .result-block:nth-of-type(5) { animation-delay: 0.33s; }
+#planner .result-block:nth-of-type(6) { animation-delay: 0.4s; }
+#planner .seg {
+  animation: fx-slide-up 0.4s ease both;
+}
+#planner .seg:nth-child(2) { animation-delay: 0.08s; }
+#planner .seg:nth-child(3) { animation-delay: 0.16s; }
+#planner .seg:nth-child(4) { animation-delay: 0.24s; }
+#planner .seg:nth-child(5) { animation-delay: 0.32s; }
+.trip-legs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.trip-leg {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.trip-leg-ic {
+  width: 26px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.trip-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-right: 6px;
+}
+.trip-tag.pink {
+  background: #fbcfe8;
+  color: #831843;
+}
+.trip-tag.info {
+  background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+  color: var(--accent-2);
+}
+.exposure-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 6px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.exposure-bar span {
+  display: block;
+  height: 100%;
+}
+.exposure-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.exposure-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.star-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+.star-btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.fav-alert {
+  font-size: 13.5px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  margin-top: 6px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  color: var(--text);
+}
+.offline-banner {
+  position: fixed;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #14213d;
+  color: #f7f3ea;
+  border: 1px solid var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: fx-slide-up 0.35s ease both;
+}
+
+/* ─── Day-out itineraries ────────────────────────────────────────────────── */
+.itin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+.itin-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--card-shadow);
+}
+.itin-cover {
+  position: relative;
+  height: 170px;
+  background: var(--cover) center / cover no-repeat, var(--navy);
+}
+.itin-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(9, 13, 25, 0.85));
+}
+.itin-cover h3 {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 14px;
+  z-index: 1;
+  margin: 0;
+  color: #fff;
+  font-size: 23px;
+}
+.itin-cover .itin-time {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 1;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.itin-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.itin-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.itin-step {
+  position: relative;
+  padding: 0 0 14px 28px;
+  font-size: 15px;
+}
+.itin-step::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.itin-step::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 18px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line-strong);
+}
+.itin-step:last-child::after {
+  display: none;
+}
+.itin-step b {
+  display: block;
+}
+.itin-step span {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.itin-step .itin-move {
+  display: block;
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+button.hero-pick {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo {
+  --good: #4ade80;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --accent: #ff9a3c;
+  --accent-2: #4fd1b5;
+  padding-bottom: 72px;
+}
+:is(:root[data-theme], :root:not([data-theme])) .hero.hero-photo .hero-cta {
+  color: #4fd1b5;
+}
+.trip-legs .bus-no {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* Retire the remaining neumorphic shadows: the soft-UI tokens become flat
+   hairline borders, and the few hard-coded light-theme ones are reset. */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --nm-raised: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, 0.08);
+  --nm-raised-sm: 0 0 0 1px var(--line);
+  --nm-inset: inset 0 0 0 1px var(--line-strong);
+}
+:is(:root[data-theme], :root:not([data-theme])) :is(.scroll-top, .aw, .about-quick a, .golden-row, .rate-row, .holiday-row) {
+  box-shadow: 0 0 0 1px var(--line);
+  background: var(--surface);
+}
+:is(:root[data-theme], :root:not([data-theme])) .cmdk {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--line);
+}
+:is(:root[data-theme], :root:not([data-theme])) .rest-thumb {
+  box-shadow: none;
+}
+:is(:root[data-theme], :root:not([data-theme])) .bh-col.bh-pick {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+:is(:root[data-theme], :root:not([data-theme])) .md-passport {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}

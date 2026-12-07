@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { METRO_LINES } from "@/lib/metro";
 import { LINE_PATTERNS, STATION_COORDS } from "@/lib/metroRouting";
 import { Panel } from "./Panel";
+import { CityBase } from "./CityBase";
 
 interface SavedRoute {
   stations: string[];
@@ -166,6 +167,7 @@ export function MetroMap() {
       )}
       <div className="metro-map">
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Delhi Metro network map">
+          <CityBase project={project} labels={!saved} />
           {/* line paths — every service pattern, so branches are drawn too */}
           {linePaths.map((lp) => (
             <path

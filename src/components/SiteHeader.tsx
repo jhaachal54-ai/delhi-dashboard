@@ -12,6 +12,7 @@ const LINKS: { href: string; k: TKey; icon: string }[] = [
   { href: "/weather", k: "nav_weather", icon: "🌦️" },
   { href: "/events", k: "nav_events", icon: "🎫" },
   { href: "/transport", k: "nav_transport", icon: "🚇" },
+  { href: "/plans", k: "nav_plans", icon: "🗺️" },
 ];
 
 export function SiteHeader() {
