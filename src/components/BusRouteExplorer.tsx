@@ -308,14 +308,11 @@ export function BusRouteExplorer() {
             <div>
               <b>{detail?.fare ? fmtFare(detail.fare) : "n/a"}</b> fare (distance slab)
             </div>
-            <div>
-              <b>
-                {detail?.freq?.first && detail.freq.last
-                  ? `${detail.freq.first}–${detail.freq.last}`
-                  : "~05:30–23:00"}
-              </b>{" "}
-              {detail?.freq?.first ? "first–last bus" : "typical DTC hours"}
-            </div>
+            {detail?.freq?.first && detail.freq.last && (
+              <div>
+                <b>{`${detail.freq.first}–${detail.freq.last}`}</b> first–last bus
+              </div>
+            )}
             {freqLabel(detail?.freq ?? null) && (
               <div>
                 <b>{detail?.freq?.peak ? `~${detail.freq.peak} min` : "—"}</b> between buses at peak

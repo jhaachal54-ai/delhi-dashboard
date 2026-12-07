@@ -1,4 +1,5 @@
 // Scheduled frequency + operator per painted bus number, from the bus GTFS.
+// Only fields the GTFS actually states are emitted (no guessed AC/electric flags).
 // One streaming pass over stop_times.txt picks each trip's first departure;
 // headways are the median gap between trip starts in each direction.
 // Run from the project root: node scripts/gen-bus-frequency.mjs
@@ -78,7 +79,7 @@ for (const [rid, set] of starts) {
     (inPeak(times[i]) ? peakGaps : offGaps).push(gap);
   }
   const info = routeInfo.get(rid) ?? { agency: "", long: "" };
-  const cur = result[num] ?? { peak: null, offPeak: null, first: null, last: null, operator: null, ac: null, _f: Infinity, _l: -1 };
+  const cur = result[num] ?? { peak: null, offPeak: null, first: null, last: null, operator: null, _f: Infinity, _l: -1 };
   const p = median(peakGaps);
   const o = median(offGaps);
   // keep the better-served direction
@@ -87,7 +88,6 @@ for (const [rid, set] of starts) {
   cur._f = Math.min(cur._f, times[0]);
   cur._l = Math.max(cur._l, times[times.length - 1]);
   cur.operator = /dtc/i.test(info.agency) ? "DTC" : info.agency ? "Cluster" : cur.operator;
-  if (/\bAC\b/i.test(info.long)) cur.ac = true;
   result[num] = cur;
 }
 for (const v of Object.values(result)) {

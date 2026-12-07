@@ -72,8 +72,7 @@ export interface BusFrequency {
   offPeak: number | null; // typical minutes between buses otherwise
   first: string | null; // "05:40"
   last: string | null; // "22:50"
-  operator: "DTC" | "Cluster" | null;
-  ac: boolean | null;
+  operator: "DTC" | "Cluster" | null; // from the GTFS agency_id
 }
 
 // A bus to a metro station, then the metro on to the destination.

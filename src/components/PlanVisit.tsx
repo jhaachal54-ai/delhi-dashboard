@@ -60,7 +60,7 @@ function BusLine({ r }: { r: RouteMatch }) {
       {r.minutes ? ` · ≈${r.minutes} min door to door` : ""}
       {r.fare ? ` · ${fmtFare(r.fare)}` : ""}
       {f ? ` · ${f}` : ""}
-      {r.freq?.operator ? ` · ${r.freq.operator}${r.freq.ac ? " AC" : ""}` : ""}
+      {r.freq?.operator ? ` · ${r.freq.operator}` : ""}
     </span>
   );
 }
@@ -548,8 +548,7 @@ export function PlanVisit() {
             <div className="hint">
               Routes and stops from the official DTC/DIMTS timetable data (OTD static GTFS), with
               stops up to {`${bus.walkKm} km`} walk from either end. Times are rough estimates
-              (~14 km/h in traffic plus waiting). Buses usually run ~05:30–23:00 IST; check the
-              number on the bus before you board.
+              (~14 km/h in traffic plus waiting). Check the number on the bus before you board.
             </div>
           </>
         )}
