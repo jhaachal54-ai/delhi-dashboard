@@ -321,7 +321,7 @@ export function BusRouteExplorer() {
           </div>
           <div className="hint" style={{ marginTop: 8 }}>
             <span className="trip-tag pink">Free for women</span>
-            Women and transgender passengers ride free within Delhi (pink ticket / Pink Saheli card).
+            Women, girls and transgender residents of Delhi ride free with the Saheli Pink Smart Card.
           </div>
           {stops && (
             <details style={{ marginTop: 10 }}>

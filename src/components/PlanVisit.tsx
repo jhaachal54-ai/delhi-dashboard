@@ -542,8 +542,8 @@ export function PlanVisit() {
 
             <div className="hint" style={{ marginTop: 10 }}>
               <span className="trip-tag pink">Free for women</span>
-              Women and transgender passengers ride DTC &amp; cluster buses within Delhi free — ask
-              for a pink ticket or tap a Pink Saheli card.
+              Women, girls and transgender residents of Delhi ride DTC &amp; cluster buses free
+              with the Saheli Pink Smart Card.
             </div>
             <div className="hint">
               Routes and stops from the official DTC/DIMTS timetable data (OTD static GTFS), with

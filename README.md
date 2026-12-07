@@ -42,6 +42,7 @@ planner, transport page and bus route index so they keep working offline. Touris
 | 🎫 Local events | [Real-Time Events Search (RapidAPI)](https://rapidapi.com) — Google Events aggregate | Free key |
 | 🌫️ Air quality | [Open‑Meteo Air Quality](https://open-meteo.com) | None |
 | 🌡️ Weather | [Open‑Meteo Forecast](https://open-meteo.com) | None |
+| 📰 City Pulse news | Delhi-section RSS of The Hindu, Hindustan Times, Indian Express (GNews as optional backup) | None |
 
 **Air quality, weather and buses work with zero setup.** Panels that need a key show
 clearly-labelled sample data until you add API keys, then switch to live automatically.
