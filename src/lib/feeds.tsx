@@ -6,7 +6,6 @@ import type {
   AirData,
   EventsData,
   RegionWx,
-  TransitData,
   TrendData,
   WeatherData,
 } from "./types";
@@ -16,7 +15,6 @@ import { usePolling, type PollState } from "./usePolling";
 // keeps the "should I head out?" score in sync with the panels and, crucially,
 // avoids double-fetching the rate-limited events API.
 interface Feeds {
-  transit: PollState<TransitData>;
   air: PollState<AirData>;
   weather: PollState<WeatherData>;
   events: PollState<EventsData>;
@@ -27,7 +25,6 @@ interface Feeds {
 const FeedsContext = createContext<Feeds | null>(null);
 
 export function FeedsProvider({ children }: { children: React.ReactNode }) {
-  const transit = usePolling<TransitData>("/api/transit", REFRESH.transit);
   const air = usePolling<AirData>("/api/air", REFRESH.air);
   const weather = usePolling<WeatherData>("/api/weather", REFRESH.weather);
   const events = usePolling<EventsData>("/api/events", REFRESH.events);
@@ -35,7 +32,7 @@ export function FeedsProvider({ children }: { children: React.ReactNode }) {
   const regions = usePolling<{ regions: RegionWx[] }>("/api/regions", REFRESH.regions);
 
   return (
-    <FeedsContext.Provider value={{ transit, air, weather, events, trend, regions }}>
+    <FeedsContext.Provider value={{ air, weather, events, trend, regions }}>
       {children}
     </FeedsContext.Provider>
   );

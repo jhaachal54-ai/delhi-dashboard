@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "NETRA — NCR events, transit, rain & air, live",
   description:
-    "NETRA (नेत्र, 'the eye') is a real-time guide to Delhi: plan your visit with live buses, metro routes, local events, restaurants, air quality and weather from public data feeds.",
+    "NETRA (नेत्र, 'the eye') is a real-time guide to Delhi: plan your visit with metro and bus routes, local events, restaurants, air quality and weather from public data feeds.",
   manifest: "/manifest.json",
   icons: { icon: "/icon.svg" },
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "NETRA" },

@@ -15,7 +15,7 @@ import {
   totalJourneyMinutes,
 } from "@/lib/metroRouting";
 import { PLACES } from "@/lib/places";
-import type { ApiEnvelope, BusConnectData, EventItem } from "@/lib/types";
+import type { BusConnectData, EventItem } from "@/lib/types";
 import { Panel } from "./Panel";
 import { RestaurantRow } from "./RestaurantRow";
 
@@ -33,13 +33,8 @@ function lineDot(key: string) {
   );
 }
 
-function fmtIst(ts: number | null): string {
-  if (!ts) return "";
-  return new Date(ts * 1000).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+function fmtKm(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
 
 export function PlanVisit() {
@@ -47,7 +42,7 @@ export function PlanVisit() {
   const [placeKey, setPlaceKey] = useState("india-gate");
   const [station, setStation] = useState("");
   const [hubKey, setHubKey] = useState("");
-  const [bus, setBus] = useState<ApiEnvelope<BusConnectData> | null>(null);
+  const [bus, setBus] = useState<BusConnectData | null>(null);
   const [busLoading, setBusLoading] = useState(false);
   const [locState, setLocState] = useState<"idle" | "locating" | "done" | "error">("idle");
   const [shared, setShared] = useState(false);
@@ -197,7 +192,7 @@ export function PlanVisit() {
     }
   }, [segs, station, place.station, returnTrip]);
 
-  // Bus matching hits the live feed server-side.
+  // Bus matching runs server-side over the static DTC route/stop network.
   useEffect(() => {
     if (!hubKey) {
       setBus(null);
@@ -208,7 +203,7 @@ export function PlanVisit() {
     fetch(`/api/bus-connect?hub=${hubKey}&place=${place.key}`)
       .then((r) => r.json())
       .then((j) => {
-        if (!cancelled) setBus(j);
+        if (!cancelled) setBus(j && Array.isArray(j.direct) ? j : null);
       })
       .catch(() => {
         if (!cancelled) setBus(null);
@@ -239,7 +234,7 @@ export function PlanVisit() {
 
   return (
     <div id="planner">
-    <Panel title={t("plan_title")} icon="🧭" source="Metro routing · live DTC buses · events & food nearby">
+    <Panel title={t("plan_title")} icon="🧭" source="Metro routing · DTC bus routes · events & food nearby">
       <div className="plan-toolbar">
         <button className="near-btn" onClick={locateMe} disabled={locState === "locating"}>
           📍 {locState === "locating" ? t("locating") : t("near_me")}
@@ -406,25 +401,23 @@ export function PlanVisit() {
       {/* ── Bus route ── */}
       <div className="result-block">
         <div className="result-title">🚌 {t("by_bus")}</div>
-        {!hubKey && <div className="hint">Pick your nearest bus hub above to match live routes.</div>}
-        {hubKey && busLoading && !bus && <div className="hint">Scanning live buses…</div>}
-        {bus?.note && <div className="hint">{bus.note}</div>}
-        {bus && bus.status === "live" && (
+        {!hubKey && <div className="hint">Pick your nearest bus hub above to find direct buses.</div>}
+        {hubKey && busLoading && !bus && <div className="hint">Finding bus routes…</div>}
+        {hubKey && !busLoading && !bus && <div className="hint">Could not load bus routes.</div>}
+        {bus && (
           <>
-            {bus.data.common.length > 0 ? (
+            {bus.direct.length > 0 ? (
               <div className="bus-list">
-                {bus.data.common.slice(0, 5).map((r) => (
+                {bus.direct.slice(0, 5).map((r) => (
                   <div className="bus-row" key={r.route}>
-                    <span
-                      className={`bus-no ${r.verified ? "" : "ref"}`}
-                      title={r.verified ? "Official bus number" : "Feed route ref — number unconfirmed"}
-                    >
-                      {r.verified ? r.route : `ref ${r.route}`}
+                    <span className="bus-no" title="Official bus number">
+                      {r.route}
                     </span>
                     <span className="bus-meta">
-                      {r.nearYou} live near you · {r.nearPlace} near {place.name}
+                      Board at <b>{r.board.name}</b> ({fmtKm(r.board.walkKm)} walk) → get off at{" "}
+                      <b>{r.alight.name}</b> ({fmtKm(r.alight.walkKm)} walk) · {r.stops} stops ·{" "}
+                      ~{r.rideKm} km
                       {r.fare ? ` · ₹${r.fare[0]}–${r.fare[1]}` : ""}
-                      {r.lastSeen ? ` · last seen ${fmtIst(r.lastSeen)}` : ""}
                     </span>
                   </div>
                 ))}
@@ -432,22 +425,18 @@ export function PlanVisit() {
             ) : (
               <>
                 <div className="hint">
-                  No single route seen near both points in the last snapshot — routes active near{" "}
-                  {place.name} right now:
+                  No single bus runs from {bus.hubName} to {place.name} — take the metro or change
+                  buses. Routes stopping near {place.name}:
                 </div>
                 <div className="bus-list">
-                  {bus.data.nearPlace.slice(0, 5).map((r) => (
+                  {bus.nearPlace.slice(0, 5).map((r) => (
                     <div className="bus-row" key={r.route}>
-                      <span
-                        className={`bus-no ${r.verified ? "" : "ref"}`}
-                        title={r.verified ? "Official bus number" : "Feed route ref — number unconfirmed"}
-                      >
-                        {r.verified ? r.route : `ref ${r.route}`}
+                      <span className="bus-no" title="Official bus number">
+                        {r.route}
                       </span>
                       <span className="bus-meta">
-                        {r.nearPlace} live near {place.name}
+                        stops at <b>{r.stop}</b> ({fmtKm(r.walkKm)} from {place.name})
                         {r.fare ? ` · ₹${r.fare[0]}–${r.fare[1]}` : ""}
-                        {r.lastSeen ? ` · last seen ${fmtIst(r.lastSeen)}` : ""}
                       </span>
                     </div>
                   ))}
@@ -455,10 +444,9 @@ export function PlanVisit() {
               </>
             )}
             <div className="hint">
-              Bold numbers are official bus numbers (OTD static GTFS); &quot;ref&quot; entries are
-              live routes newer than the static snapshot. Matched from live GPS within ~
-              {bus.data.radiusKm} km of both points. Typical DTC service hours: ~05:30–23:00
-              IST — the open feed doesn&apos;t publish per-route timetables.
+              Routes and stops from the official DTC/DIMTS timetable data (OTD static GTFS), with
+              stops up to {`${bus.walkKm} km`} walk from either end. Buses usually run ~05:30–23:00
+              IST; check the number on the bus before you board.
             </div>
           </>
         )}

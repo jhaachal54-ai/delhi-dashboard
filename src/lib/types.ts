@@ -7,35 +7,8 @@ export interface ApiEnvelope<T> {
   status: DataStatus;
   source: string; // human-readable data source
   fetchedAt: string; // ISO timestamp of when we fetched
-  note?: string; // e.g. "Add OTD_API_KEY to see live data"
+  note?: string; // e.g. "Add RAPIDAPI_KEY to see live data"
   data: T;
-}
-
-// ─── Transit ────────────────────────────────────────────────────────────────
-export interface Bus {
-  id: string;
-  routeId: string | null;
-  lat: number;
-  lng: number;
-  bearing: number | null;
-  speed: number | null; // m/s as reported (often missing / unreliable)
-  timestamp: number | null; // unix seconds
-  stale: boolean;
-  suspect: boolean; // coords look bogus (0,0 or outside the city bbox)
-}
-
-export interface TransitData {
-  buses: Bus[];
-  stats: {
-    total: number;
-    withRoute: number;
-    routes: number; // distinct route IDs currently on the road
-    fresh: number; // fixes newer than the stale threshold
-    stale: number;
-    suspectCoords: number;
-    feedTimestamp: number | null;
-  };
-  plotted: number; // how many markers the map is actually drawing (may be capped)
 }
 
 // ─── Events ─────────────────────────────────────────────────────────────────
@@ -76,22 +49,35 @@ export interface AirData {
   forecast: { t: string; aqi: number | null }[];
 }
 
-// ─── Bus finder ───────────────────────────────────────────────────────────────
+// ─── Buses (static OTD GTFS) ──────────────────────────────────────────────────
+export interface RouteStop {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 export interface RouteMatch {
-  route: string; // bus route number / ID as reported by the live feed
-  verified: boolean; // true = real painted number from static GTFS; false = raw feed ref
-  nearYou: number; // live buses on this route near the user's hub right now
-  nearPlace: number; // live buses on this route near the destination right now
-  lastSeen: number | null; // unix seconds of the freshest fix
+  route: string; // painted bus number
+  board: { name: string; walkKm: number }; // stop nearest the start point
+  alight: { name: string; walkKm: number }; // stop nearest the destination
+  stops: number; // stops ridden between board and alight
+  rideKm: number; // distance along the route between them
   fare: [number, number] | null; // [min, max] INR from static GTFS fares
+}
+
+export interface NearRoute {
+  route: string;
+  stop: string; // nearest stop of that route to the point
+  walkKm: number;
+  fare: [number, number] | null;
 }
 
 export interface BusConnectData {
   hubName: string;
   placeName: string;
-  radiusKm: number;
-  common: RouteMatch[]; // routes with live buses near BOTH points
-  nearPlace: RouteMatch[]; // fallback: routes active near the destination
+  walkKm: number; // max walk to a stop at either end
+  direct: RouteMatch[]; // one bus from the hub to the place
+  nearPlace: NearRoute[]; // fallback: routes stopping near the destination
 }
 
 // ─── 7-day trend ──────────────────────────────────────────────────────────────

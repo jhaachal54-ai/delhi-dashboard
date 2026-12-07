@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useFeeds } from "@/lib/feeds";
 import { useLang, type TKey } from "@/lib/i18n";
 import { EmbedCard } from "./EmbedCard";
@@ -68,7 +69,13 @@ export function AboutContent() {
   const { t } = useLang();
   const feeds = useFeeds();
 
-  const buses = feeds.transit.data?.data.stats.total ?? null;
+  const [busRoutes, setBusRoutes] = useState<number | null>(null);
+  useEffect(() => {
+    fetch("/api/bus-route?summary=1")
+      .then((r) => r.json())
+      .then((j) => setBusRoutes(typeof j.routes === "number" ? j.routes : null))
+      .catch(() => {});
+  }, []);
   const aqi = feeds.air.data?.data.usAqi ?? null;
   const aqiCat = feeds.air.data?.data.category ?? "";
   const events = feeds.events.data?.data.total ?? null;
@@ -76,9 +83,9 @@ export function AboutContent() {
 
   const stats: { v: string; k: TKey; live: boolean }[] = [
     {
-      v: buses !== null ? buses.toLocaleString("en-IN") : "—",
+      v: busRoutes !== null ? busRoutes.toLocaleString("en-IN") : "—",
       k: "about_stat_buses",
-      live: feeds.transit.data?.status === "live",
+      live: false, // static timetable data, not a live feed
     },
     { v: aqi !== null ? `${aqi}` : "—", k: "about_stat_aqi", live: feeds.air.data?.status === "live" },
     {
