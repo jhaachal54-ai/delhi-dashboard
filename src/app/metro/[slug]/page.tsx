@@ -137,7 +137,7 @@ export default async function StationPage({ params }: { params: Promise<{ slug: 
 
       <section className="panel col-full seo-block seo-foot-links" style={{ "--i": 3 } as React.CSSProperties}>
         <Link href="/metro">← All Delhi Metro stations</Link>
-        <Link href="/transport">Live buses &amp; metro map</Link>
+        <Link href="/transport">Bus routes &amp; metro map</Link>
         <Link href="/today">How&apos;s Delhi today?</Link>
       </section>
     </div>

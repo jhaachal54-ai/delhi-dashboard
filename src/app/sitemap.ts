@@ -13,7 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "hourly" as const,
     priority: path === "" ? 1 : 0.8,
   }));
-  const indexes = ["/metro", "/places", "/aqi", "/passport"].map((path) => ({
+  const indexes = ["/metro", "/places", "/plans", "/aqi", "/passport"].map((path) => ({
     url: `${BASE}${path}`,
     lastModified: now,
     changeFrequency: "weekly" as const,

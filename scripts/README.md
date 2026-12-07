@@ -10,6 +10,7 @@ Run each from the **project root**: `node scripts/<name>.mjs`
 | `gen-fares.mjs` | `Downloads/GTFS/fare_attributes.txt` | `busFares.json` — bus number → [min, max] fare |
 | `gen-bus-stops.mjs` | `Downloads/GTFS/stops.txt` | `busStops.json` — every bus stop with coords |
 | `gen-bus-routes.mjs` | `Downloads/GTFS/stop_times.txt` (+ trips, stops) | `busRoutePaths.json` — bus number → ordered stop coords |
+| `gen-bus-frequency.mjs` | `Downloads/GTFS/stop_times.txt` (+ trips, routes) | `busFrequency.json` — bus number → peak/off-peak headway, first/last bus, operator (DTC / cluster) |
 | `gen-place-images.mjs` | Wikipedia REST API (internet) | `placeImages.json` — place key → Wikimedia thumbnail URL |
 
 The **bus GTFS** is the ~350MB zip from https://otd.delhi.gov.in (login required),

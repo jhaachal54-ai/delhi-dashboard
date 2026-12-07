@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { BUS_HUBS, HUB_BY_KEY } from "@/lib/busHubs";
 import { useFeeds } from "@/lib/feeds";
 import { haversineKm } from "@/lib/geo";
+import { aqiAdvice, aqiBand, aqiColor } from "@/lib/aqi";
+import { fmtFare, freqLabel } from "@/lib/busFrequency";
 import { useLang } from "@/lib/i18n";
 import { METRO_LINES } from "@/lib/metro";
 import {
@@ -14,8 +16,9 @@ import {
   STATION_NAMES,
   totalJourneyMinutes,
 } from "@/lib/metroRouting";
+import { useMyDelhi } from "@/lib/myDelhi";
 import { PLACES } from "@/lib/places";
-import type { ApiEnvelope, BusConnectData, EventItem } from "@/lib/types";
+import type { BusConnectData, EventItem, RouteMatch } from "@/lib/types";
 import { Panel } from "./Panel";
 import { RestaurantRow } from "./RestaurantRow";
 
@@ -33,21 +36,43 @@ function lineDot(key: string) {
   );
 }
 
-function fmtIst(ts: number | null): string {
-  if (!ts) return "";
-  return new Date(ts * 1000).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+function fmtKm(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+}
+
+// Minutes spent outdoors (walking + waiting at a stop) vs. inside a vehicle.
+// Metro: assume ~5 min walk at each end, platforms are enclosed.
+const WALK_MIN_PER_KM = 12.5;
+function exposure(kind: "metro" | "bus", opts: { metroMin?: number; bus?: RouteMatch }) {
+  if (kind === "metro") return { outdoor: 10, inside: opts.metroMin ?? 0 };
+  const b = opts.bus!;
+  const walk = (b.board.walkKm + b.alight.walkKm) * WALK_MIN_PER_KM;
+  const ride = (b.rideKm / 14) * 60;
+  return { outdoor: Math.round(walk + 10), inside: Math.round(ride) };
+}
+
+function BusLine({ r }: { r: RouteMatch }) {
+  const f = freqLabel(r.freq ?? null);
+  return (
+    <span className="bus-meta">
+      Board at <b>{r.board.name}</b> ({fmtKm(r.board.walkKm)} walk) → get off at <b>{r.alight.name}</b> (
+      {fmtKm(r.alight.walkKm)} walk) · {r.stops} stops · ~{r.rideKm} km
+      {r.minutes ? ` · ≈${r.minutes} min door to door` : ""}
+      {r.fare ? ` · ${fmtFare(r.fare)}` : ""}
+      {f ? ` · ${f}` : ""}
+      {r.freq?.operator ? ` · ${r.freq.operator}` : ""}
+    </span>
+  );
 }
 
 export function PlanVisit() {
-  const { events } = useFeeds();
+  const { events, air } = useFeeds();
+  const { toggleTrip, hasTrip, ready: mdReady } = useMyDelhi();
+  const [lastTrain, setLastTrain] = useState<{ last: string | null; from: string | null } | null>(null);
   const [placeKey, setPlaceKey] = useState("india-gate");
   const [station, setStation] = useState("");
   const [hubKey, setHubKey] = useState("");
-  const [bus, setBus] = useState<ApiEnvelope<BusConnectData> | null>(null);
+  const [bus, setBus] = useState<BusConnectData | null>(null);
   const [busLoading, setBusLoading] = useState(false);
   const [locState, setLocState] = useState<"idle" | "locating" | "done" | "error">("idle");
   const [shared, setShared] = useState(false);
@@ -197,7 +222,7 @@ export function PlanVisit() {
     }
   }, [segs, station, place.station, returnTrip]);
 
-  // Bus matching hits the live feed server-side.
+  // Bus matching runs server-side over the static DTC route/stop network.
   useEffect(() => {
     if (!hubKey) {
       setBus(null);
@@ -208,7 +233,13 @@ export function PlanVisit() {
     fetch(`/api/bus-connect?hub=${hubKey}&place=${place.key}`)
       .then((r) => r.json())
       .then((j) => {
-        if (!cancelled) setBus(j);
+        if (cancelled) return;
+        // Tolerate older cached responses that predate a field.
+        setBus(
+          j && Array.isArray(j.direct)
+            ? { ...j, combo: j.combo ?? [], nearPlace: j.nearPlace ?? [], destStation: j.destStation ?? place.station }
+            : null
+        );
       })
       .catch(() => {
         if (!cancelled) setBus(null);
@@ -220,6 +251,28 @@ export function PlanVisit() {
       cancelled = true;
     };
   }, [hubKey, place.key]);
+
+  // Last train you can still catch for this journey (scheduled timetable).
+  useEffect(() => {
+    if (!segs || segs.length === 0) {
+      setLastTrain(null);
+      return;
+    }
+    const legs = segs.map((s) => ({
+      line: s.line.key,
+      board: s.board,
+      towards: s.towards,
+      minutes: s.minutes,
+    }));
+    let cancelled = false;
+    fetch(`/api/last-train?legs=${encodeURIComponent(JSON.stringify(legs))}`)
+      .then((r) => r.json())
+      .then((j) => !cancelled && setLastTrain(j?.last ? j : null))
+      .catch(() => !cancelled && setLastTrain(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [segs]);
 
   // Events near the chosen place (venue coords come from the live feed).
   const nearbyEvents = useMemo(() => {
@@ -239,7 +292,7 @@ export function PlanVisit() {
 
   return (
     <div id="planner">
-    <Panel title={t("plan_title")} icon="🧭" source="Metro routing · live DTC buses · events & food nearby">
+    <Panel featured title={t("plan_title")} icon="🧭" source="Metro routing · DTC bus routes · events & food nearby">
       <div className="plan-toolbar">
         <button className="near-btn" onClick={locateMe} disabled={locState === "locating"}>
           📍 {locState === "locating" ? t("locating") : t("near_me")}
@@ -247,6 +300,15 @@ export function PlanVisit() {
         <button className="near-btn" onClick={sharePlan}>
           🔗 {shared ? t("copied") : t("share_plan")}
         </button>
+        {mdReady && (station || hubKey) && (() => {
+          const trip = { place: placeKey, station, hub: hubKey };
+          const on = hasTrip(trip);
+          return (
+            <button className={`star-btn ${on ? "on" : ""}`} onClick={() => toggleTrip(trip)}>
+              {on ? "★ Saved trip" : "☆ Save trip"}
+            </button>
+          );
+        })()}
         {locState === "done" && (
           <span className="hint">
             Picked your nearest metro station &amp; bus hub ✓
@@ -399,6 +461,12 @@ export function PlanVisit() {
                 </div>
               );
             })()}
+            {lastTrain?.last && (
+              <div className="seg-total">
+                🌙 Last train you can catch: <b>{lastTrain.last}</b> from <b>{lastTrain.from}</b>
+                <span> · still makes every change, per the DMRC timetable</span>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -406,63 +474,127 @@ export function PlanVisit() {
       {/* ── Bus route ── */}
       <div className="result-block">
         <div className="result-title">🚌 {t("by_bus")}</div>
-        {!hubKey && <div className="hint">Pick your nearest bus hub above to match live routes.</div>}
-        {hubKey && busLoading && !bus && <div className="hint">Scanning live buses…</div>}
-        {bus?.note && <div className="hint">{bus.note}</div>}
-        {bus && bus.status === "live" && (
+        {!hubKey && <div className="hint">Pick your nearest bus hub above to find direct buses.</div>}
+        {hubKey && busLoading && !bus && <div className="hint">Finding bus routes…</div>}
+        {hubKey && !busLoading && !bus && <div className="hint">Could not load bus routes.</div>}
+        {bus && (
           <>
-            {bus.data.common.length > 0 ? (
+            {bus.direct.length > 0 ? (
               <div className="bus-list">
-                {bus.data.common.slice(0, 5).map((r) => (
+                {bus.direct.slice(0, 4).map((r) => (
                   <div className="bus-row" key={r.route}>
-                    <span
-                      className={`bus-no ${r.verified ? "" : "ref"}`}
-                      title={r.verified ? "Official bus number" : "Feed route ref — number unconfirmed"}
-                    >
-                      {r.verified ? r.route : `ref ${r.route}`}
+                    <span className="bus-no" title="Official bus number">
+                      {r.route}
                     </span>
-                    <span className="bus-meta">
-                      {r.nearYou} live near you · {r.nearPlace} near {place.name}
-                      {r.fare ? ` · ₹${r.fare[0]}–${r.fare[1]}` : ""}
-                      {r.lastSeen ? ` · last seen ${fmtIst(r.lastSeen)}` : ""}
-                    </span>
+                    <BusLine r={r} />
                   </div>
                 ))}
               </div>
             ) : (
+              <div className="hint">
+                No single bus runs from {bus.hubName} to {place.name}
+                {bus.combo.length > 0 ? " — bus + metro below works best." : "."}
+              </div>
+            )}
+
+            {bus.combo.length > 0 && (
               <>
-                <div className="hint">
-                  No single route seen near both points in the last snapshot — routes active near{" "}
-                  {place.name} right now:
+                <div className="result-title" style={{ marginTop: 14 }}>
+                  🚌 + 🚇 Bus to the metro, then ride to {bus.destStation}
                 </div>
-                <div className="bus-list">
-                  {bus.data.nearPlace.slice(0, 5).map((r) => (
-                    <div className="bus-row" key={r.route}>
-                      <span
-                        className={`bus-no ${r.verified ? "" : "ref"}`}
-                        title={r.verified ? "Official bus number" : "Feed route ref — number unconfirmed"}
-                      >
-                        {r.verified ? r.route : `ref ${r.route}`}
+                <div className="trip-legs">
+                  {bus.combo.map((c) => (
+                    <div className="bus-row" key={`${c.route}-${c.station}`}>
+                      <span className="bus-no" title="Official bus number">
+                        {[c.route, ...(c.alsoRoutes ?? [])].slice(0, 3).join(" / ")}
                       </span>
                       <span className="bus-meta">
-                        {r.nearPlace} live near {place.name}
-                        {r.fare ? ` · ₹${r.fare[0]}–${r.fare[1]}` : ""}
-                        {r.lastSeen ? ` · last seen ${fmtIst(r.lastSeen)}` : ""}
+                        Board at <b>{c.board.name}</b> ({fmtKm(c.board.walkKm)} walk) → {c.stops} stops to{" "}
+                        <b>{c.alight.name}</b> → walk {fmtKm(c.alight.walkKm)} to <b>{c.station}</b> metro
+                        {c.metroMinutes > 0 ? ` → ~${c.metroMinutes} min to ${bus.destStation}` : ""} · ≈
+                        <b>{c.totalMinutes} min</b> door to door
+                        {c.fare ? ` · bus ${fmtFare(c.fare)} + metro` : ""}
                       </span>
                     </div>
                   ))}
                 </div>
               </>
             )}
+
+            {bus.direct.length === 0 && bus.combo.length === 0 && bus.nearPlace.length > 0 && (
+              <>
+                <div className="hint">Routes stopping near {place.name}:</div>
+                <div className="bus-list">
+                  {bus.nearPlace.slice(0, 5).map((r) => (
+                    <div className="bus-row" key={r.route}>
+                      <span className="bus-no" title="Official bus number">
+                        {r.route}
+                      </span>
+                      <span className="bus-meta">
+                        stops at <b>{r.stop}</b> ({fmtKm(r.walkKm)} from {place.name})
+                        {r.fare ? ` · ${fmtFare(r.fare)}` : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <div className="hint" style={{ marginTop: 10 }}>
+              <span className="trip-tag pink">Free for women</span>
+              Women and transgender passengers ride DTC &amp; cluster buses within Delhi free — ask
+              for a pink ticket or tap a Pink Saheli card.
+            </div>
             <div className="hint">
-              Bold numbers are official bus numbers (OTD static GTFS); &quot;ref&quot; entries are
-              live routes newer than the static snapshot. Matched from live GPS within ~
-              {bus.data.radiusKm} km of both points. Typical DTC service hours: ~05:30–23:00
-              IST — the open feed doesn&apos;t publish per-route timetables.
+              Routes and stops from the official DTC/DIMTS timetable data (OTD static GTFS), with
+              stops up to {`${bus.walkKm} km`} walk from either end. Times are rough estimates
+              (~14 km/h in traffic plus waiting). Check the number on the bus before you board.
             </div>
           </>
         )}
       </div>
+
+      {/* ── Air on your trip ── */}
+      {(() => {
+        const aqiNow = air.data?.data.usAqi ?? null;
+        const opts: { label: string; outdoor: number; inside: number }[] = [];
+        if (segs && segs.length > 0) {
+          const m = exposure("metro", { metroMin: totalJourneyMinutes(segs) });
+          opts.push({ label: "Metro", ...m });
+        }
+        const bestBus = bus?.direct[0];
+        if (bestBus) opts.push({ label: `Bus ${bestBus.route}`, ...exposure("bus", { bus: bestBus }) });
+        if (aqiNow == null || opts.length === 0) return null;
+        const max = Math.max(...opts.map((o) => o.outdoor + o.inside));
+        const cleaner = opts.length > 1 ? opts.reduce((x, y) => (y.outdoor < x.outdoor ? y : x)) : null;
+        return (
+          <div className="result-block">
+            <div className="result-title">
+              😷 Air on your trip — AQI <span style={{ color: aqiColor(aqiNow) }}>{aqiNow}</span>{" "}
+              <span style={{ fontWeight: 500, fontSize: 14, color: "var(--text-dim)" }}>({aqiBand(aqiNow)})</span>
+            </div>
+            {opts.map((o) => (
+              <div key={o.label} style={{ marginTop: 6 }}>
+                <div style={{ fontSize: 14 }}>
+                  <b>{o.label}</b> · ~{o.outdoor} min outdoors, ~{o.inside} min inside
+                </div>
+                <div className="exposure-bar" style={{ width: `${((o.outdoor + o.inside) / max) * 100}%` }}>
+                  <span style={{ width: `${(o.outdoor / (o.outdoor + o.inside || 1)) * 100}%`, background: aqiColor(aqiNow) }} />
+                  <span style={{ flex: 1, background: "color-mix(in srgb, var(--accent-2) 55%, transparent)" }} />
+                </div>
+              </div>
+            ))}
+            <div className="exposure-legend">
+              <span><i style={{ background: aqiColor(aqiNow) }} />outdoors (walk + wait)</span>
+              <span><i style={{ background: "color-mix(in srgb, var(--accent-2) 55%, transparent)" }} />inside a train or bus</span>
+            </div>
+            <div className="hint" style={{ marginTop: 8 }}>
+              {aqiNow > 150 && cleaner ? `${cleaner.label} keeps you outdoors least. ` : ""}
+              {aqiAdvice(aqiNow)}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Events near the place ── */}
       <div className="result-block">

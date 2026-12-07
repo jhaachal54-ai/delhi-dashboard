@@ -9,11 +9,22 @@ export interface MyDelhi {
   visited: Record<string, string>; // place key -> ISO date stamped
   saved: string[]; // place keys
   homeStation: string | null;
+  trips: SavedTrip[]; // favourite planner trips
+  buses: string[]; // favourite bus numbers
 }
+
+export interface SavedTrip {
+  place: string; // place key
+  station: string; // starting metro station ("" if none)
+  hub: string; // starting bus hub key ("" if none)
+}
+
+const sameTrip = (a: SavedTrip, b: SavedTrip) =>
+  a.place === b.place && a.station === b.station && a.hub === b.hub;
 
 const KEY = "netra-mydelhi";
 const EVENT = "netra-mydelhi-change";
-const EMPTY: MyDelhi = { visited: {}, saved: [], homeStation: null };
+const EMPTY: MyDelhi = { visited: {}, saved: [], homeStation: null, trips: [], buses: [] };
 
 function read(): MyDelhi {
   try {
@@ -24,6 +35,8 @@ function read(): MyDelhi {
       visited: v.visited && typeof v.visited === "object" ? v.visited : {},
       saved: Array.isArray(v.saved) ? v.saved : [],
       homeStation: typeof v.homeStation === "string" ? v.homeStation : null,
+      trips: Array.isArray(v.trips) ? v.trips : [],
+      buses: Array.isArray(v.buses) ? v.buses : [],
     };
   } catch {
     return EMPTY;
@@ -85,5 +98,27 @@ export function useMyDelhi() {
     [update]
   );
 
-  return { state, ready, toggleVisited, toggleSaved, setHomeStation };
+  const toggleTrip = useCallback(
+    (trip: SavedTrip) =>
+      update((s) => ({
+        ...s,
+        trips: s.trips.some((t) => sameTrip(t, trip))
+          ? s.trips.filter((t) => !sameTrip(t, trip))
+          : [trip, ...s.trips].slice(0, 8),
+      })),
+    [update]
+  );
+
+  const toggleBus = useCallback(
+    (route: string) =>
+      update((s) => ({
+        ...s,
+        buses: s.buses.includes(route) ? s.buses.filter((b) => b !== route) : [route, ...s.buses].slice(0, 12),
+      })),
+    [update]
+  );
+
+  const hasTrip = useCallback((trip: SavedTrip) => state.trips.some((t) => sameTrip(t, trip)), [state.trips]);
+
+  return { state, ready, toggleVisited, toggleSaved, setHomeStation, toggleTrip, toggleBus, hasTrip };
 }

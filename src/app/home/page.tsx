@@ -9,7 +9,7 @@ import { PlacesGrid } from "@/components/PlacesGrid";
 export const metadata: Metadata = {
   title: "Home — NETRA",
   description:
-    "Should you head out right now? Live score for Delhi plus a trip planner with metro routes, live buses, events and food.",
+    "Should you head out right now? Live score for Delhi plus a trip planner with metro routes, bus routes, events and food.",
 };
 
 export default function HomePage() {

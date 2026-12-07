@@ -1,6 +1,6 @@
 // Well-known bus hubs / major stops across Delhi NCR, with coordinates.
-// Used to match live bus positions near "where the user is" — the live feed
-// gives vehicle GPS, so we find routes actually running near a hub right now.
+// Used as the starting point when matching direct bus routes (static GTFS
+// stop paths) from "where the user is" to a destination.
 
 export interface BusHub {
   key: string;
